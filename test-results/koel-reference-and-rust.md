@@ -51,3 +51,17 @@ PHP의 서명 URL과 Rust의 `127.0.0.1:18090/play`에 같은 요청을 보냈�
 Rust가 `bytes=0-`에 `206`을 반환했고 서명 없는 요청은 PHP `401`에서 끝났다. 음성 파일과 브라우저 검사의 입력을 유지하고 검사 사본에서 탐색 직후 `playbackRate`만 0으로 만든 대조 실험에서는 `paused=false`, `seeking=false`인데도 재생 시각이 전진하지 않아 10초 뒤 검사에 실패했다. SQLite 복사본을 하나 더 만들어 위치만 99로 바꿨을 때는 `Expected playlist position 1, got 99`로 중단했다.
 
 대상 계정·라이브러리 데이터 이전, 운영 요청 전달, 여러 곡의 승인과 파일 식별자 연결은 별도 검증 대상이다. [원본 재현 절차](../examples/koel-reference/README.md) · [Rust 재현 절차](../examples/koel-rust/README.md)
+
+## 포트를 바꾼 독자 경로
+
+2026-12-03에 macOS 27.0.1의 Colima 0.10.3에서 기본 포트와 대체 포트로 각각 새 실습 DB를 만들고 한 곡을 스캔했다. PHP와 Rust를 기동한 뒤 `examples/koel-reference`에서 공동 비교기를 실행했다.
+
+| 서버가 열린 포트(PHP / Rust) | 셸 설정과 실행 | 관측값 |
+| --- | --- | --- |
+| 18089 / 18090 | 두 포트 변수를 해제하고 `python3 check.py` 실행. 두 값을 빈 문자열로 설정한 뒤 같은 명령을 다시 실행 | 두 번 모두 PHP 6건, Rust 6건 통과 |
+| 28089 / 28090 | `export KOEL_PHP_PORT=28089 KOEL_RUST_PORT=28090` 후 `python3 check.py` 실행 | 기본 포트의 두 서비스를 내린 상태에서 12건 통과 |
+| 28089 / 28090 | 변수 값을 각각 1과 2로 둔 뒤 `--php http://127.0.0.1:28089`와 `--rust-play http://127.0.0.1:28090/play`를 지정 | 12건 통과. PHP만 옵션으로 지정하고 Rust는 환경변수로 선택한 경우도 12건 통과 |
+
+두 포트 조합에서 스냅숏의 곡과 위치 1을 확인했다. 변경 포트에서 Node.js 25.6.0과 Chrome 158로 `node browser-check.mjs`를 실행하자 5.5초 탐색 후 PHP 전송은 5.703초, Rust 전송은 5.704초까지 재생됐다. Rust의 `bytes=0-` 응답은 206이었고 서명 없는 요청은 PHP 401에서 멈췄다.
+
+각 실행 뒤 PHP 디렉터리에서 `docker compose down -v`, Rust 디렉터리에서 `docker compose down`을 실행했다. `docker volume inspect`로 PHP가 사용한 익명 볼륨 두 개가 제거됐음을 확인했다. 호스트에 남은 두 SQLite 복사본에서는 각각 `tone`을 읽을 수 있었다.

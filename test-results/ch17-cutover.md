@@ -29,3 +29,11 @@ docker compose -p laravel-migration-ch17-verify down --volumes
 이 검증은 합성 기록의 두 논리 구획을 한 SQLite 파일에서 구현한 실습이다. 운영 DB 복제, PHP·Go 자체의 쓰기 호환성, 여러 게이트웨이 사이의 원자적 전환, 장시간 실행되는 요청의 종료 조건은 별도 검증 대상이다. Windows WSL2와 `linux/amd64` 실행은 추가 검증 항목이다.
 
 4차 검토본의 배포 예제를 macOS Colima의 새 프로젝트에서 재실행했다. 쓰기 정지 중 전환과 즉시 복귀, 재시작 뒤 기록 유지, 원장이 다를 때 복귀 거절, 기록 대조 후 PHP 복귀와 쓰기 재개를 다시 확인했다.
+
+## 복귀가 거부됐을 때 쓰기 정지 확인
+
+2026-12-03에 Colima의 빈 프로젝트 `book-r5-c17-own`을 포트 `34893`에서 실행했다. `python3 verify.py --project book-r5-c17-own --url http://127.0.0.1:34893`의 종료 코드는 `0`이었다. Go에서만 메모가 저장된 채로 게이트웨이를 재시작하자 `switch php`와 그 뒤의 `resume php`가 각각 코드 `2`로 끝났다. 첫 명령은 원장 차이, 둘째는 현재 활성 서비스가 Go라는 이유였다. 메모를 다시 쓰자 Go 헤더와 HTTP `503`이 나왔다.
+
+이어서 두 구획 모두에 `note-001`이 있는 상태에서 쓰기를 정지하고 Go를 활성화했다. `reconcile php` 결과가 `ledgers_match=true`인 것을 확인한 뒤 이 프로젝트의 `source-php`를 중지했다. PHP의 `/up` 점검이 실패해 `switch php`, `resume php`는 모두 코드 `2`로 끝났다. 상태는 `active=go`, `writes=frozen`이었다. 메모 쓰기는 HTTP `503`과 `writes_frozen`을 반환했다.
+
+PHP를 다시 시작해 상태 점검이 통과한 뒤 전환했다. 상태는 `php / frozen`, 원장은 일치했고 두 조회 모두 HTTP `200`과 `X-Lab-Backend: php`를 반환했다. 주문은 `42 / paid`, 메모는 `note-001 / Delivery time confirmed`였다. 그 뒤 실행한 `resume php`에서 `writes=open`을 확인했다.

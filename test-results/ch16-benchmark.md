@@ -84,3 +84,9 @@
 | `koel` | `php` | 8/8 | `rust` | 8/8 | 1,000 / 1,000바이트 |
 
 네 경로의 `errors`는 모두 빈 객체였다. 이 실행은 사례 선택과 응답 판정을 확인하기 위한 짧은 검증이다. 위 성능 비교표의 기준은 800건씩 세 회차를 수행한 실행이다.
+
+## 첫 회차를 한 줄로 읽기
+
+2026-12-03 같은 Colima 환경에서 각 사례를 `--rounds 1 --warmup 4 --requests 8`로 다시 실행했다. 측정을 마친 셸에서 본문의 `head -n 1 "${workload}-lab.jsonl"`을 실행했다. Koel을 선택한 파일의 첫 줄은 `koel / php`, BookStack 파일의 첫 줄은 `bookstack / php`였다. 두 줄 모두 `round=1`, `requests=8`, `successes=8`, `errors={}`였고 최소 본문 크기는 각각 1,000바이트와 40,369바이트였다. 같은 파일의 둘째 줄에는 각각 Rust와 Go가 8건씩 성공한 결과가 있었다.
+
+Koel 선택 실습에 같은 짧은 측정 옵션과 `--connection-close`를 주었다. 별도 파일에 기록된 PHP와 Rust 회차는 모두 `connection=close`, 성공 8건, 본문 1,000바이트였다.

@@ -14,16 +14,26 @@ sh examples/ch16-benchmark/run.sh "$workload" > "${workload}-lab.jsonl"
 기본 설정은 3회 반복, 각 구현당 회차별 워밍업 40건, 측정 800건, 동시 작업자 4개다. `--rounds`, `--warmup`, `--requests`, `--concurrency`로 변경할 수 있다. 작업자가 앞선 요청을 마치면 다음 요청을 시작하므로 도착률이 고정되지는 않는다. 회차마다 원본과 대상의 시작 순서를 바꾼다. 작업자마다 HTTP 연결을 사용하고 서버가 닫은 연결은 다음 요청 전에 다시 연다.
 
 ```bash
-sh examples/ch16-benchmark/run.sh koel --rounds 1 --requests 80
+sh examples/ch16-benchmark/run.sh "$workload" --rounds 1 --requests 80
 ```
 
-`--connection-close`는 각 요청에 `Connection: close`를 보낸다. 로컬에서 연결을 재사용하는 실행과 종료를 요청하는 실행을 각각 기록할 때 사용한다.
+Koel을 선택했다면 연결 방식에 따른 차이도 시험할 수 있다. 아래 선택 실습은 각 요청에 `Connection: close`를 보내고 결과를 별도 파일에 저장한다.
+
+```bash
+sh examples/ch16-benchmark/run.sh koel --connection-close > koel-close-lab.jsonl
+```
 
 Koel은 `28089`와 `28090`, BookStack은 `28101`과 `28102`를 쓴다. 모두 호스트 루프백에만 공개한다. 해당 포트를 이미 사용한다면 `BENCH_KOEL_PHP_PORT`, `BENCH_KOEL_RUST_PORT`, `BENCH_BOOKSTACK_PHP_PORT`, `BENCH_BOOKSTACK_GO_PORT` 중 필요한 값만 바꾼다. `BENCH_WAIT=1`을 설정하면 두 환경을 올린 뒤 Enter 입력까지 기다린다. 다른 작업의 종료를 기다리거나 백그라운드 지표 수집을 시작할 때 쓸 수 있다. 실행이 끝나면 이 스크립트가 만든 Compose 프로젝트와 임시 실습 데이터를 정리한다.
 
 ## 결과의 의미
 
-같은 셸에서 `head -n 1 "${workload}-lab.jsonl"`을 실행하면 선택한 사례에서 측정한 PHP 첫 회차가 나온다. `workload`와 `target`을 읽고 `requests`와 `successes`가 같은지, `errors`가 빈 객체인지 확인한다. 두 번째 줄에는 같은 입력을 새 구현에 보낸 결과가 있다.
+측정을 마친 셸에서 선택한 사례의 첫 회차를 읽는다.
+
+```bash
+head -n 1 "${workload}-lab.jsonl"
+```
+
+`workload`가 선택한 사례이고 `target`이 `php`인지 확인한다. `requests`와 `successes`가 같고 `errors`가 빈 객체여야 모든 요청이 통과한 것이다. 두 번째 줄에는 같은 입력을 새 구현에 보낸 결과가 있다.
 
 Koel에서는 `Range: bytes=1000-1999`를 보내고 `206`, 표시한 바이트 범위, 1,000바이트 부분 본문을 검사한다. PHP 원본은 서명 URL로 음원과 사용자를 확인하며 Rust 예제는 고정한 파일을 전송한다. BookStack에서는 같은 합성 문서의 슬러그를 편집 계정으로 요청한다. 두 쪽에서 `200`, HTML, 테스트 문구를 확인한다. Go 응답에는 원본의 페이지 ID 확인도 포함한다. BookStack PHP는 MariaDB를 쓰며 전체 Blade 화면을 만든다. Go 예제는 원본에서 발췌해 메모리에 읽어 둔 데이터와 작은 HTML 화면을 쓴다.
 

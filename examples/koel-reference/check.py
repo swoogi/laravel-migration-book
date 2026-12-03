@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -115,8 +116,16 @@ def check_snapshot(snapshot, song_id, playlist_id):
 
 def main():
     parser = argparse.ArgumentParser(description="Verify the Koel source and Laravel Rust transport against the same WAV.")
-    parser.add_argument("--php", default="http://127.0.0.1:18089")
-    parser.add_argument("--rust-play", default="http://127.0.0.1:18090/play")
+    php_port = os.environ.get("KOEL_PHP_PORT") or "18089"
+    rust_port = os.environ.get("KOEL_RUST_PORT") or "18090"
+    parser.add_argument(
+        "--php", default=f"http://127.0.0.1:{php_port}",
+        help="Koel PHP base URL (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--rust-play", default=f"http://127.0.0.1:{rust_port}/play",
+        help="Rust media URL (default: %(default)s)",
+    )
     parser.add_argument("--reference-only", action="store_true")
     parser.add_argument("--snapshot", type=Path)
     args = parser.parse_args()

@@ -4,30 +4,24 @@ Laravel Rust 0.1.3의 파일 응답에서 `GET`, `HEAD`, 단일 바이트 범위
 
 ## 실행
 
-예제 저장소 루트에서 다음 명령을 실행한다. 첫 빌드에는 컨테이너 이미지 레지스트리와 Cargo 크레이트 저장소에 대한 접속이 필요하다.
+예제 저장소 루트에서 다음 명령을 실행한다. 서비스는 호스트의 `127.0.0.1`에서만 접속할 수 있고 기본 포트는 `18090`이다. 다른 포트를 쓰려면 기동 전에 이 셸에서 `export KOEL_RUST_PORT=28090`처럼 지정한다. 첫 빌드에는 컨테이너 이미지 레지스트리와 Cargo 크레이트 저장소에 대한 접속이 필요하다.
 
 ```bash
 cd examples/koel-rust
 docker compose up -d --build
-curl --retry 5 --retry-connrefused -fsSI http://127.0.0.1:18090/play
-python3 -B verify_stream.py
+audio="http://127.0.0.1:${KOEL_RUST_PORT:-18090}/play"
+curl --retry 5 --retry-connrefused -fsSI "$audio"
+python3 -B verify_stream.py "$audio"
 ```
 
-검증기는 전체 파일의 일치, 닫힌 범위와 열린 범위 및 접미 범위의 부분 본문, 빈 `HEAD` 본문, 그리고 범위를 충족할 수 없을 때의 `416`과 `Content-Range`를 확인한다. 브라우저에서는 `http://127.0.0.1:18090/`을 열어 8초짜리 음원을 재생하고 슬라이더로 탐색한다.
+검증기는 전체 파일의 일치, 닫힌 범위와 열린 범위 및 접미 범위의 부분 본문, 빈 `HEAD` 본문, 그리고 범위를 충족할 수 없을 때의 `416`과 `Content-Range`를 확인한다. 브라우저에서는 `http://127.0.0.1:18090/`을 열어 8초짜리 음원을 재생하고 슬라이더로 탐색한다. 포트를 바꿨다면 브라우저 주소에도 같은 포트를 쓴다.
 
-런타임은 호스트의 `127.0.0.1`에만 연결된다. 포트가 이미 사용 중이면 `KOEL_RUST_PORT`를 지정한다. 다른 포트를 사용한 경우 검증기에도 전체 URL을 전달한다.
-
-```bash
-KOEL_RUST_PORT=28090 docker compose up -d
-python3 -B verify_stream.py http://127.0.0.1:28090/play
-```
-
-10장의 파일 끝 실험에서는 먼저 Rust에 세 범위를 차례로 보낸다. 마지막 위치는 256043이다. 각 응답의 상태와 `Content-Range`를 적는다. 주소의 포트는 실행 중인 Rust 서비스에 맞춘다.
+10장의 파일 끝 실험에서는 먼저 Rust에 세 범위를 차례로 보낸다. 마지막 위치는 256043이다. 각 응답의 상태와 `Content-Range`를 적는다. 위에서 지정한 `audio` 변수를 같은 셸에서 사용한다.
 
 ```bash
 for byte_range in 256043- 256044- 256044-256044; do
   curl -sS -D - -o /dev/null -H "Range: bytes=$byte_range" \
-    http://127.0.0.1:18090/play
+    "$audio"
 done
 ```
 

@@ -73,7 +73,7 @@ def verify(compose, base):
     print("Frozen writes returned 503; switch to Go and immediate return to PHP both worked")
 
     control(compose, "switch", "go")
-    control(compose, "resume")
+    control(compose, "resume", "go")
     require(request(base, "/lab/notes", NOTE) == (201, "go", NOTE), "Go note was not accepted")
     require(request(base, "/lab/notes", NOTE) == (200, "go", NOTE), "Retry changed the logical note")
     require(request(base, "/lab/notes", {**NOTE, "text": "Conflicting text"})
@@ -88,14 +88,19 @@ def verify(compose, base):
             and persisted["note_ids"] == {"php": [], "go": [NOTE["id"]]}, "Restart lost the state or divergence")
     require(request(base, "/lab/notes") == (200, "go", contents), "Restart lost the write")
     require("ledgers differ" in control(compose, "switch", "php", expected=2), "Unsafe rollback was accepted")
+    require("php is not active" in control(compose, "resume", "php", expected=2), "Writes reopened on Go")
+    require(request(base, "/lab/notes", NOTE) == (503, "go", {"error": "writes_frozen"}),
+            "Writes did not stay frozen after blocked rollback")
     require(request(base, "/api/orders/42") == (200, "go", ORDER), "Blocked rollback changed the route")
     print("Go accepted the note and idempotent retry; restart preserved it and rollback was refused")
 
     require(control(compose, "reconcile", "php")["ledgers_match"], "Ledger copies differ after reconciliation")
-    require(control(compose, "switch", "php")["active"] == "php", "Rollback after reconciliation failed")
+    restored = control(compose, "switch", "php")
+    require(restored["active"] == "php" and restored["writes"] == "frozen" and restored["ledgers_match"],
+            "Rollback did not select PHP with equal ledgers and frozen writes")
     require(request(base, "/lab/notes") == (200, "php", contents), "Reconciled note is missing after rollback")
     require(request(base, "/api/orders/42") == (200, "php", ORDER), "PHP order differs after rollback")
-    require(control(compose, "resume")["writes"] == "open", "Writes did not reopen")
+    require(control(compose, "resume", "php")["writes"] == "open", "Writes did not reopen on PHP")
     print("Reconciliation retained the note on PHP; route and writes were restored")
 
 

@@ -47,36 +47,26 @@ python3 lab.py observe
 `snapshot.sh`는 실습 DB를 덤프해 같은 MariaDB 인스턴스의 별도 `bookstack_restore` 스키마에 복원한다. `snapshot.sql`은 복원 스키마에서 책장·책·챕터·페이지 관계, 수정 이력, 첨부 관계를 읽는다. `lab.py project`는 이 관계를 확인한 뒤 페이지 ID·슬러그·본문·수정 번호와 원본 API에서 두 계정으로 관측한 읽기 허용 결과를 `.results/pages.json`에 기록한다. 첨부파일 바이트는 원본 API에서 검사한다.
 
 ```bash
-sh snapshot.sh
-python3 lab.py project
-chmod a+r .results/pages.json
+sh snapshot.sh &&
+python3 lab.py project &&
+chmod a+r .results/pages.json &&
+python3 inspect_page.py restricted-runbook
 ```
 
-Go 컨테이너의 일반 사용자가 읽을 수 있도록 합성 문서가 담긴 `pages.json`의 읽기 권한을 설정한다. 제한 문서 행을 골라 방금 PHP가 보여 준 ID와 연결해 보자. 다음 출력의 역할 목록은 `['editor']`여야 한다.
-
-```bash
-python3 - <<'PY'
-import json
-from pathlib import Path
-
-data = json.loads(Path(".results/pages.json").read_text())
-doc = next(p for p in data["pages"] if p["slug"] == "restricted-runbook")
-print(doc["id"], doc["slug"], doc["read_roles"])
-PY
-```
+현재 실행에서 `Exported 2 restored pages`로 시작하는 줄과 제한 문서의 `pages.json read_roles ['editor']`를 확인한다. 앞 명령이 실패하면 뒤의 조회는 실행되지 않는다. 이전 회차의 파일이 남아 있을 수 있으므로 오류를 확인하고 위 블록부터 다시 실행한다.
 
 이 파일을 Go에 연결해 재기동한다. Go가 출력하는 목록, `Restricted` 검색 ID와 제한 문서 직접 조회 상태를 같은 계정의 PHP 출력과 대조한다.
 
 ```bash
 fixture="$PWD/.results/pages.json"
 cd ../bookstack-go
-BOOKSTACK_FIXTURE="$fixture" docker compose up --build --force-recreate -d --wait
+BOOKSTACK_FIXTURE="$fixture" docker compose up --build --force-recreate -d --wait &&
 python3 verify_access.py --fixture "$fixture"
 ```
 
 ## 선택 실습 · 두 브라우저 화면 비교
 
-두 실습을 기본 포트로 실행하고 `examples/bookstack-reference`에서 테스트한다. Node.js와 설치된 Google Chrome을 사용한다. 역할별로 PHP와 Go에 로그인해 목차, 검색, 직접 열기를 비교하고, PHP에서 원본 주소와 수정 이력·첨부파일을 추가 확인한다. [Playwright의 Chrome 실행 안내](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge)
+두 실습을 기본 포트로 실행하고 `examples/bookstack-reference`에서 테스트한다. Node.js 20 이상과 설치된 Google Chrome을 사용한다. WSL2에서는 Ubuntu 터미널에서 Node.js와 Linux용 Google Chrome을 실행할 수 있어야 한다. 역할별로 PHP와 Go에 로그인해 목차, 검색, 직접 열기를 비교하고, PHP에서 원본 주소와 수정 이력·첨부파일을 추가 확인한다. [Playwright의 Chrome 실행 안내](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge)
 
 ```bash
 npm install --no-save --no-package-lock playwright-core@1.65.2

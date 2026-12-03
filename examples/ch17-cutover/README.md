@@ -33,7 +33,7 @@ curl -si "$base/api/orders/999"
 쓰기 창을 열어 합성 기록을 추가한 뒤 다시 닫고 상태를 확인한다. 같은 ID와 본문을 다시 보내는 경우 기존 기록을 반환한다.
 
 ```bash
-dc resume
+dc resume go
 curl -si -H 'Content-Type: application/json' \
   --data '{"id":"note-001","text":"Delivery time confirmed"}' \
   "$base/lab/notes"
@@ -45,14 +45,21 @@ dc switch php
 Go에서만 성공한 쓰기가 있으면 `ledgers_match`가 `false`이고 `dc switch php`는 종료 코드 `2`와 함께 차단한다. 활성 서비스는 Go에 남는다. 이 실습의 기록은 ID로 식별하는 추가 전용 값이다. 쓰기가 멈춘 상태에서 Go에만 있는 값을 PHP 구획에 복사하고 일치 여부를 확인한다. 대상에 충돌하거나 별도로 추가된 ID가 있으면 복사도 멈춘다.
 
 ```bash
-dc reconcile php
-dc switch php
+dc reconcile php && dc switch php
+dc status
 curl -si "$base/api/orders/42"
 curl -si "$base/lab/notes"
-dc resume
 ```
 
-두 HTTP 응답에 `X-Lab-Backend: php`가 보이고, 기록 응답에는 같은 `note-001`과 본문이 있어야 한다. 그 뒤 쓰기를 다시 연다.
+`active`가 `php`, `writes`가 `frozen`, `ledgers_match`가 `true`인지 본다. 두 응답이 모두 `200`이고 `X-Lab-Backend: php`를 표시해야 한다. 주문 본문에서 `42`와 `paid`, 메모 본문에서 `note-001`과 `Delivery time confirmed`를 확인한다. 전환이 거부되거나 확인값이 다르면 쓰기를 정지한 채 조사한다.
+
+모두 확인한 뒤 PHP의 쓰기를 다시 연다.
+
+```bash
+dc resume php
+```
+
+`resume`은 대상 서비스의 `/up`과 현재 활성 서비스를 확인한다. PHP 복귀가 거부된 상태에서 `dc resume php`를 실행하면 종료 코드 `2`가 나오고, Go의 메모 쓰기는 계속 `503`을 반환한다.
 
 ## 자동 검증과 정리
 

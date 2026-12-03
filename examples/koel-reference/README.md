@@ -4,7 +4,7 @@ Koel의 공식 `phanan/koel` 이미지를 다이제스트로 고정한다. 이�
 
 ## PHP 원본 시작하기
 
-저장소 루트에서 다음 명령으로 합성 음원을 만든다. Compose를 실행하고 컨테이너 안에서 스캔한다. 같은 스캔을 다시 실행하면 기존 곡을 변경하지 않았다는 출력이 예상된다. macOS Colima에서는 압축을 사용자 홈 디렉터리 아래에 풀어 음원 경로가 Linux VM에도 공유되도록 한다.
+저장소 루트에서 다음 명령으로 합성 음원을 만든다. Compose를 실행하고 컨테이너 안에서 스캔한다. 같은 스캔을 다시 실행하면 기존 곡을 변경하지 않았다는 출력이 예상된다. macOS Colima에서는 압축을 사용자 홈 디렉터리 아래에 풀어 음원 경로가 Linux VM에도 공유되도록 한다. PHP 포트를 바꿀 때는 기동하기 전에 `export KOEL_PHP_PORT=28089`처럼 사용할 포트를 지정한다.
 
 ```bash
 python3 examples/koel-rust/generate_fixture.py \
@@ -38,7 +38,7 @@ python3 check.py --reference-only --snapshot .results/source.sqlite
 
 ## Laravel Rust 파일 응답과 비교하기
 
-`../koel-rust`의 실행 안내를 따라 Rust 실습을 별도로 시작한 뒤 이 디렉터리에서 다음 명령을 실행한다.
+[Rust 실행 안내](../koel-rust/README.md)를 따라 Rust 서비스를 시작한다. 포트를 바꿨다면 이 터미널에도 각 서비스를 시작할 때 쓴 포트를 내보낸다. 예를 들어 두 서비스를 28089와 28090에서 시작했다면 `export KOEL_PHP_PORT=28089 KOEL_RUST_PORT=28090`을 실행한다. 기본값은 PHP `18089`, Rust `18090`이다. 개별 실행에서는 `--php`에 PHP 서버 주소를, `--rust-play`에 Rust의 전체 재생 URL을 지정할 수 있다. 각 옵션이 해당 환경변수보다 우선한다. 다음 명령은 `examples/koel-reference`에서 실행한다.
 
 ```bash
 python3 check.py --snapshot .results/source.sqlite
@@ -59,11 +59,11 @@ docker compose exec -T koel-php sed -n '263,289p' \
   vendor/symfony/http-foundation/BinaryFileResponse.php
 ```
 
-같은 비교기는 전체 WAV와 선택한 부분 본문, 헤더, `HEAD`의 빈 본문도 확인한다. PHP 원본의 브라우저 로그인과 재생목록 관리는 공식 Koel에서 실행한다. Rust 서비스는 실습용 WAV의 파일 전송을 담당한다. 로컬 포트가 겹치면 PHP는 `KOEL_PHP_PORT`로 바꾸고 비교 명령에도 `--php`로 새 주소를 전달한다. Rust는 `--rust-play`에 해당 재생 주소를 지정한다.
+같은 비교기는 전체 WAV와 선택한 부분 본문, 헤더, `HEAD`의 빈 본문도 확인한다. PHP 원본의 브라우저 로그인과 재생목록 관리는 공식 Koel에서 실행한다. Rust 서비스는 실습용 WAV의 파일 전송을 담당한다.
 
 ## 선택 실습 · 기존 Vue에 Rust 응답 연결하기
 
-두 서비스를 실행하고 `check.py`로 재생목록을 준비한다. 기본 포트는 PHP `18089`, Rust `18090`이다. 포트를 바꿨다면 `node`를 실행하는 셸에도 Compose에서 쓴 `KOEL_PHP_PORT`와 `KOEL_RUST_PORT`를 지정한다. 같은 디렉터리에서 Node.js와 설치된 Chrome을 사용해 브라우저 비교를 실행한다. 이 테스트는 Playwright의 요청 가로채기를 사용한다. Koel PHP에 원래 서명 URL을 `HEAD`로 확인해 승인을 받은 요청만 Rust `/play`로 보내고, 파일 응답을 원래 Vue 페이지에 전달한다. [Playwright 요청 가로채기 문서](https://playwright.dev/docs/network#handle-requests)
+두 서비스를 실행하고 `check.py`로 재생목록을 준비한다. 같은 디렉터리와 셸에서 브라우저 비교를 실행하면 앞서 내보낸 포트가 적용된다. 설치된 Chrome과 Node.js 20 이상이 필요하다. `node --version`으로 버전을 확인한다. 이 테스트는 Playwright의 요청 가로채기를 사용한다. Koel PHP에 원래 서명 URL을 `HEAD`로 확인해 승인을 받은 요청만 Rust `/play`로 보내고, 파일 응답을 원래 Vue 페이지에 전달한다. [Playwright 요청 가로채기 문서](https://playwright.dev/docs/network#handle-requests)
 
 ```bash
 npm install --no-save --no-package-lock playwright-core@1.65.2
@@ -72,4 +72,10 @@ node browser-check.mjs
 
 PHP 전송과 Rust 전송을 각각 사용한 새 브라우저에서 `Migration Lab`을 열고 8초 음원을 재생한다. 재생 위치를 5.5초로 옮겨 탐색이 끝났을 때의 시각을 읽고, 재생 시각이 거기서 0.2초 이상 더 진행했을 때 두 시각을 출력한다. Rust가 브라우저의 Range 요청에 `206`을 반환한 것과, 서명이 빠진 요청은 PHP 단계에서 `401`로 끝난 것도 출력한다.
 
-실습을 마치면 각 예제 디렉터리에서 `docker compose down`을 실행한다. PHP 원본 컨테이너에서 생성한 데이터가 함께 제거되며 `.results` 아래의 복사본은 보존된다.
+실습을 마치면 `examples/koel-reference`에서 아래 명령을 실행한다. PHP 컨테이너 안의 실습 DB와 이미지·검색 인덱스용 익명 볼륨이 지워진다. 호스트의 `.results/source.sqlite`는 남는다.
+
+```bash
+docker compose down -v
+cd ../koel-rust
+docker compose down
+```

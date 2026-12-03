@@ -66,11 +66,16 @@ def report():
 
 
 def route_operation(command, target):
-    if command == "switch" and not upstream_healthy(target):
+    if command in ("switch", "resume") and not upstream_healthy(target):
         raise GuardError(f"{target} failed its /up check")
 
     with database(write=True) as db:
         active, writable = state(db)
+        if command == "resume":
+            if active != target:
+                raise GuardError(f"{target} is not active; current route is {active}")
+            db.execute("UPDATE state SET writable = 1 WHERE id = 1")
+            return
         if writable:
             raise GuardError("freeze writes first")
         current = notes(db, active)
@@ -168,9 +173,9 @@ class Gateway(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("serve", "status", "freeze", "resume"):
+    for name in ("serve", "status", "freeze"):
         commands.add_parser(name)
-    for name in ("switch", "reconcile"):
+    for name in ("switch", "reconcile", "resume"):
         commands.add_parser(name).add_argument("target", choices=UPSTREAMS)
     args = parser.parse_args()
 
@@ -179,10 +184,10 @@ def main():
         with ThreadingHTTPServer(("0.0.0.0", 8080), Gateway) as server:
             server.serve_forever()
         return
-    if args.command in ("freeze", "resume"):
+    if args.command == "freeze":
         with database(write=True) as db:
-            db.execute("UPDATE state SET writable = ? WHERE id = 1", (args.command == "resume",))
-    if args.command in ("switch", "reconcile"):
+            db.execute("UPDATE state SET writable = 0 WHERE id = 1")
+    if args.command in ("switch", "reconcile", "resume"):
         try:
             route_operation(args.command, args.target)
         except GuardError as error:

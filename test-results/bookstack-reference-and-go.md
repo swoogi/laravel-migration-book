@@ -38,4 +38,12 @@ MariaDB 덤프를 별도 `bookstack_restore` 스키마에 복원했다. 복원�
 
 Go 검사기는 기본 파일과 복원 파일 각각에서 JSON 및 HTML의 목록과 두 검색어를 확인했다. 기본 파일을 사용하는 동안 검사기에만 공통 문서 수정 번호를 1 올린 복사본을 주자 직접 조회의 수정 번호 불일치로 종료 코드 1이 나왔다. 복원 뒤에는 검사기의 임시 복사본에서 `Restricted`의 기대값을 유지하고 실제 요청에 `Runbook`을 보냈다. editor의 검사에서 `expected [5], got [4, 5]`로 멈췄다. Chrome에서도 원본과 Go에 두 계정으로 로그인해 두 검색어의 결과 링크와 직접 열기를 대조했고, 원본의 예전 주소·영구 링크·수정 이력·첨부파일 검사도 통과했다.
 
+## 13·15장 명령과 복원 재시도
+
+빈 실습 DB에서 두 문서를 새로 만들어 13장과 15장의 명령을 다시 실행했다. 기본 Go에서 `python3 revision_mismatch.py`는 `editor: direct page revision did not match`를 출력하고 종료 코드 1을 돌려줬다. 기본 포트 18102와 `--url http://127.0.0.1:28102`에서 같은 결과를 얻었다. 원래 입력으로 되돌린 검사는 두 포트에서 editor 2건, reader 1건으로 통과했다.
+
+복원 재시도에는 정상 스냅샷과 출력 JSON의 복사본을 썼다. 스냅샷 사본의 공통 문서 수정 번호만 2에서 3으로 바꿔 변환하자 `Live and restored page differ at revision_count`에서 종료 코드 1이 나왔다. 기존 출력 사본은 원래 파일과 바이트가 같았다. `&&`로 연결한 뒤 단계가 멈춰 이번 내보내기의 성공 메시지와 문서 조회 결과는 출력되지 않았다.
+
+정상 원본으로 다시 덤프·복원해 `Exported 2 restored pages`를 확인했다. `python3 inspect_page.py restricted-runbook`에서 ID 5, 수정 번호 1, 역할 `['editor']`를 읽었다. `common-runbook`에서는 ID 4, 수정 번호 2, 역할 `['editor', 'reader']`가 나왔다. Go를 재생성한 뒤 역할별 검사와 Chrome 비교가 통과했다. Chrome에서 reader가 공통 문서를 열고 `Document list`로 돌아가 `Restricted`를 검색했을 때 화면에는 `No documents found.`가 표시됐다.
+
 Go에서의 기존 계정·세션 이전, 권한 규칙의 전체 재현, 원본 링크·수정 이력·첨부파일 제공은 후속 검증 대상이다. [원본 재현 절차](../examples/bookstack-reference/README.md) · [Go 재현 절차](../examples/bookstack-go/README.md)

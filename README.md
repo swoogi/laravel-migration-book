@@ -1,6 +1,6 @@
 # Laravel PHP에서 Go와 Rust로 실습 예제
 
-책과 같은 실습을 실행하려면 [GitHub Releases](https://github.com/swoogi/laravel-migration-book/releases)에서 책의 판본 식별자와 같은 릴리스를 열고 **Assets → laravel-migration-examples-ko.zip**을 내려받는다. 검토 PDF의 첨부 파일로도 같은 ZIP을 받을 수 있다.
+검토 PDF에 첨부된 `laravel-migration-examples-ko.zip`을 저장하고 아래 명령으로 압축을 푼다. `VERSION.txt`가 책의 판본과 일치하면 준비가 끝난다. 공개된 판본은 GitHub의 **Releases**에서 해당 판본을 열고 **Assets**에 있는 같은 이름의 ZIP을 받는다. [예제 릴리스](https://github.com/swoogi/laravel-migration-book/releases)
 
 macOS에서는 Colima에 연결된 터미널에서 사용자 홈 아래에 예제를 푼다. Windows에서는 ZIP을 WSL2 Ubuntu의 홈 아래로 옮긴 뒤 Ubuntu 터미널에서 푼다. 아래 명령은 ZIP이 있는 디렉터리에서 실행한다.
 
