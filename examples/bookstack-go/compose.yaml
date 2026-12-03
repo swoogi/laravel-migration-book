@@ -1,0 +1,27 @@
+name: laravel-migration-bookstack-go
+
+services:
+  bookstack-go:
+    build: .
+    environment:
+      APP_NAME: BookStack Reading Lab
+      APP_ENV: local
+      APP_URL: http://127.0.0.1:${BOOKSTACK_GO_PORT:-18102}
+      SESSION_DRIVER: memory
+      SESSION_COOKIE: bookstack_go_lab_session
+      SESSION_LIFETIME: "30"
+      LOG_CHANNEL: stderr
+    ports:
+      - "127.0.0.1:${BOOKSTACK_GO_PORT:-18102}:8080"
+    volumes:
+      - type: bind
+        source: ${BOOKSTACK_FIXTURE:-./pages.json}
+        target: /fixtures/pages.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 2s
+      timeout: 2s
+      retries: 10

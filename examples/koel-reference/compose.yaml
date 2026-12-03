@@ -1,0 +1,40 @@
+name: laravel-migration-koel-reference
+
+services:
+  koel-php:
+    image: phanan/koel:10.0.0@sha256:2d65b7fabe6181aac8a5352c83a981e3183a219c25eb3e8f8ef1973e7c067901
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        if [ ! -f .env ]; then
+          cp .env.example .env
+          chown www-data:www-data .env
+        fi
+        if [ ! -f /var/www/html/database/lab.sqlite ]; then
+          touch /var/www/html/database/lab.sqlite
+          chown www-data:www-data /var/www/html/database/lab.sqlite
+        fi
+        exec koel-entrypoint apache2-foreground
+    environment:
+      APP_URL: http://127.0.0.1:${KOEL_PHP_PORT:-18089}
+      APP_DEBUG: "false"
+      DB_CONNECTION: sqlite-persistent
+      DB_DATABASE: /var/www/html/database/lab.sqlite
+      MEDIA_PATH: /music
+      STORAGE_DRIVER: local
+      STREAMING_METHOD: php
+      TRANSCODE_FLAC: "false"
+    ports:
+      - "127.0.0.1:${KOEL_PHP_PORT:-18089}:80"
+    volumes:
+      - type: bind
+        source: ./.media
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1/"]
+      interval: 2s
+      timeout: 2s
+      retries: 45

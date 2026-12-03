@@ -1,0 +1,10 @@
+diff --git a/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -20,5 +20,5 @@ async fn player() -> Html {
+ }
+ 
+ async fn play() -> File {
+-    File::new("storage/tone.wav").content_type("audio/wav")
++    File::new("storage/tone.wav").content_type("application/octet-stream")
+ }

@@ -1,0 +1,21 @@
+name: laravel-migration-ch04
+
+services:
+  source-php:
+    build: ./php
+    ports:
+      - "127.0.0.1:${SOURCE_PORT:-18081}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+  target-go:
+    build: ./go
+    ports:
+      - "127.0.0.1:${TARGET_PORT:-18082}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 2s
+      timeout: 2s
+      retries: 10

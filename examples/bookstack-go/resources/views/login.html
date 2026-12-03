@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>{{template "styles" .}}<title>Sign in to the reading lab</title></head>
+<body><main>
+  <h1>Sign in to the reading lab</h1>
+  {{if .}}<p role="alert">{{.}}</p>{{end}}
+  <form method="post" action="/login">
+    {{csrfField}}
+    <p><label for="email">Email</label><br><input id="email" name="email" type="email" required></p>
+    <p><label for="password">Password</label><br><input id="password" name="password" type="password" required></p>
+    <button type="submit">Sign in</button>
+  </form>
+</main></body>
+</html>

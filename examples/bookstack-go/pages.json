@@ -1,0 +1,21 @@
+{
+  "book_slug": "migration-lab",
+  "pages": [
+    {
+      "id": 101,
+      "slug": "common-runbook",
+      "title": "Common Runbook",
+      "revision": 1,
+      "text": "Published checklist for both roles. Confirm <ready> before starting.",
+      "read_roles": ["editor", "reader"]
+    },
+    {
+      "id": 102,
+      "slug": "restricted-runbook",
+      "title": "Restricted Runbook",
+      "revision": 2,
+      "text": "Editor-only handoff notes for the migration window.",
+      "read_roles": ["editor"]
+    }
+  ]
+}

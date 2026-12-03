@@ -1,0 +1,46 @@
+name: laravel-migration-bookstack-reference
+
+services:
+  source-db:
+    image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+    environment:
+      MARIADB_DATABASE: bookstack
+      MARIADB_USER: bookstack
+      MARIADB_PASSWORD: bookstack-lab-db
+      MARIADB_ROOT_PASSWORD: bookstack-lab-root
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 35
+
+  bookstack-php:
+    image: lscr.io/linuxserver/bookstack:version-v26.09.3@sha256:b78cfdc9035b4edc0195901fdf655591ddfce7245ebd5e282af5fdbef2fe1220
+    depends_on:
+      source-db:
+        condition: service_healthy
+    environment:
+      PUID: 1000
+      PGID: 1000
+      APP_URL: http://127.0.0.1:${BOOKSTACK_PHP_PORT:-18101}
+      APP_KEY: ${BOOKSTACK_APP_KEY:?Generate the local fixture APP_KEY before starting Compose}
+      DB_HOST: source-db
+      DB_PORT: 3306
+      DB_DATABASE: bookstack
+      DB_USERNAME: bookstack
+      DB_PASSWORD: bookstack-lab-db
+    ports:
+      - "127.0.0.1:${BOOKSTACK_PHP_PORT:-18101}:80"
+    volumes:
+      - config:/config
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1/login"]
+      interval: 3s
+      timeout: 3s
+      retries: 45
+
+volumes:
+  database:
+  config:

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head>{{template "styles" .}}<title>{{.Title}}</title></head>
+<body><main>
+  <p><a href="/">Document list</a></p>
+  <article data-page-id="{{.ID}}" data-page-revision="{{.Revision}}">
+    <h1>{{.Title}}</h1>
+    <p>{{.Text}}</p>
+  </article>
+</main></body>
+</html>

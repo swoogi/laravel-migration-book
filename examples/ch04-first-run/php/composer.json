@@ -1,0 +1,14 @@
+{
+    "name": "laravel-migration-book/ch04-source",
+    "description": "The Laravel PHP order lookup fixture for chapter 4",
+    "require": {
+        "php": "^8.5",
+        "laravel/framework": "13.45.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.5.13"
+        },
+        "sort-packages": true
+    }
+}

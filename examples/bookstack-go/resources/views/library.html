@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>{{template "styles" .}}<title>Migration Lab</title></head>
+<body>
+<nav aria-label="Account">
+  <a href="/">Document list</a>
+  <form method="post" action="/logout">{{csrfField}}<button type="submit">Sign out</button></form>
+</nav>
+<main>
+  <h1>{{if .Search}}Search results{{else}}Migration Lab{{end}}</h1>
+  <form method="get" action="/search" role="search">
+    <label for="q">Find a document</label><br>
+    <input id="q" name="q" type="search" value="{{.Query}}"> <button type="submit">Search</button>
+  </form>
+  {{if .Pages}}
+  <ul aria-label="Documents">
+    {{range .Pages}}
+    <li data-page-id="{{.ID}}"><a href="/books/{{$.BookSlug}}/page/{{.Slug}}">{{.Title}}</a></li>
+    {{end}}
+  </ul>
+  {{else}}<p>No documents found.</p>{{end}}
+</main></body>
+</html>

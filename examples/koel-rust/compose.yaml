@@ -1,0 +1,9 @@
+name: laravel-migration-koel-rust
+
+services:
+  target:
+    build: .
+    environment:
+      APP_URL: "http://127.0.0.1:${KOEL_RUST_PORT:-18090}"
+    ports:
+      - "127.0.0.1:${KOEL_RUST_PORT:-18090}:8080"
