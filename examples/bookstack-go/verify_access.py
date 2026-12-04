@@ -1,6 +1,7 @@
 import argparse
 import copy
 import json
+import os
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 from pathlib import Path
@@ -132,7 +133,8 @@ def verify_account(base, data, role, password):
 
 def main():
     parser = argparse.ArgumentParser(description="Verify the isolated BookStack reading projection.")
-    parser.add_argument("--url", default="http://127.0.0.1:18102")
+    port = os.getenv("BOOKSTACK_GO_PORT") or "18102"
+    parser.add_argument("--url", default=f"http://127.0.0.1:{port}")
     parser.add_argument("--fixture", type=Path, default=Path(__file__).with_name("pages.json"))
     args = parser.parse_args()
     data = json.loads(args.fixture.read_text(encoding="utf-8"))

@@ -5,9 +5,9 @@
 ## 측정 조건
 
 - 매 회차에서 구현당 워밍업 40건을 수행하고, 이어 동시 작업자 4개로 측정 요청 800건을 보냈다. 세 회차의 실행 순서는 원본·대상, 대상·원본, 원본·대상이었다. 요청을 보내기 시작해서 본문 수신을 마칠 때까지의 시간을 썼다.
-- Koel 원본은 v10.0.0, 대상은 Laravel Rust 0.1.3이다. PHP의 서명 URL과 Rust의 `/play`에 `Range: bytes=1000-1999`를 보냈다. 두 응답에서 `206`, `Content-Range` 및 같은 합성 WAV의 바이트 1,000개를 확인했다. 재생 URL의 발급은 측정에서 제외했고, PHP의 요청별 검증·권한 확인·음원 조회는 실제 요청에 남아 있다.
+- Koel 원본은 v10.0.0, 대상은 Laravel Rust 0.1.3이다. [Rust Dockerfile](../examples/koel-rust/Dockerfile)은 `cargo build --locked`로 개발 프로필 바이너리 `target/debug/koel-range-lab`을 만들어 이미지에 넣는다. 아래 두 연결 설정에서 이 빌드를 사용했다. PHP의 서명 URL과 Rust의 `/play`에 `Range: bytes=1000-1999`를 보냈다. 두 응답에서 `206`, `Content-Range` 및 같은 합성 WAV의 바이트 1,000개를 확인했다. 재생 URL의 발급은 측정에서 제외했고, PHP의 요청별 검증·권한 확인·음원 조회는 실제 요청에 남아 있다.
 - BookStack 원본은 v26.09.3과 MariaDB 11.4.14, 대상은 Laravel Go v0.1.1이다. 두 서비스의 `editor` 세션으로 `/books/migration-lab/page/common-runbook`을 읽었다. 두 구현의 본문에 있는 `service health`와 Go의 페이지 ID를 확인했다. Go는 복원 DB에서 발췌한 메모리용 입력으로 읽기 화면을 만들고, PHP는 MariaDB와 원본 Blade 화면을 사용한다.
-- 기본 모드에서는 HTTP 연결을 계속 쓸 수 있는 경우 같은 작업자가 재사용했다. 연결이 닫히면 다시 열었다. Koel 추가 실행에서는 양쪽 요청에 `Connection: close`를 지정했다.
+- 기본 모드는 작업자별로 HTTP 연결 재사용을 허용했다. JSON Lines의 `connection=reuse`는 요청 설정이다. 실제로 재사용한 TCP 연결의 비율은 수집하지 않았다. Koel 추가 실행에서는 양쪽 요청에 `Connection: close`를 지정했다.
 
 실행 명령은 [예제 README](../examples/ch16-benchmark/README.md)에 있다. 각 행의 전체 요청은 800건이다. 아래 모든 회차의 오류 수는 0이다. 요청/초는 해당 회차 전체 경과 시간당 성공 건수다. p50·p95·p99는 성공 요청의 nearest-rank 백분위다.
 
@@ -90,3 +90,16 @@
 2026-12-03 같은 Colima 환경에서 각 사례를 `--rounds 1 --warmup 4 --requests 8`로 다시 실행했다. 측정을 마친 셸에서 본문의 `head -n 1 "${workload}-lab.jsonl"`을 실행했다. Koel을 선택한 파일의 첫 줄은 `koel / php`, BookStack 파일의 첫 줄은 `bookstack / php`였다. 두 줄 모두 `round=1`, `requests=8`, `successes=8`, `errors={}`였고 최소 본문 크기는 각각 1,000바이트와 40,369바이트였다. 같은 파일의 둘째 줄에는 각각 Rust와 Go가 8건씩 성공한 결과가 있었다.
 
 Koel 선택 실습에 같은 짧은 측정 옵션과 `--connection-close`를 주었다. 별도 파일에 기록된 PHP와 Rust 회차는 모두 `connection=close`, 성공 8건, 본문 1,000바이트였다.
+
+## Windows WSL2
+
+Koel과 BookStack에 각각 `sh examples/ch16-benchmark/run.sh`를 기본 설정으로 실행했다. 사례마다 워밍업 40건, 측정 800건, 동시 작업자 4개로 구현당 3회 측정했다.
+
+| 사례 | 구현 | 성공 건수 | 오류 |
+| --- | --- | ---: | --- |
+| Koel | PHP | 2,400 / 2,400 | 0 |
+| Koel | Rust | 2,400 / 2,400 | 0 |
+| BookStack | PHP | 2,400 / 2,400 | 0 |
+| BookStack | Go | 2,400 / 2,400 | 0 |
+
+각 사례에서 JSON Lines 레코드 6개가 생성됐고 모두 `requests=800`, `successes=800`, `errors={}`였다. 컨테이너별 CPU·메모리 표본을 출력했고 각 측정 프로젝트와 볼륨을 정리했다.

@@ -11,7 +11,7 @@ workload=bookstack
 sh examples/ch16-benchmark/run.sh "$workload" > "${workload}-lab.jsonl"
 ```
 
-기본 설정은 3회 반복, 각 구현당 회차별 워밍업 40건, 측정 800건, 동시 작업자 4개다. `--rounds`, `--warmup`, `--requests`, `--concurrency`로 변경할 수 있다. 작업자가 앞선 요청을 마치면 다음 요청을 시작하므로 도착률이 고정되지는 않는다. 회차마다 원본과 대상의 시작 순서를 바꾼다. 작업자마다 HTTP 연결을 사용하고 서버가 닫은 연결은 다음 요청 전에 다시 연다.
+기본 설정은 3회 반복, 각 구현당 회차별 워밍업 40건, 측정 800건, 동시 작업자 4개다. `--rounds`, `--warmup`, `--requests`, `--concurrency`로 변경할 수 있다. 작업자가 앞선 요청을 마치면 다음 요청을 시작하므로 도착률이 고정되지는 않는다. 회차마다 원본과 대상의 시작 순서를 바꾼다. 기본 모드에서 작업자는 같은 HTTP 연결을 다시 쓸 수 있다. 결과의 `connection=reuse`는 이 설정을 가리킨다. 실제로 같은 TCP 연결을 쓴 요청 수는 별도로 측정해야 한다.
 
 ```bash
 sh examples/ch16-benchmark/run.sh "$workload" --rounds 1 --requests 80
@@ -35,7 +35,7 @@ head -n 1 "${workload}-lab.jsonl"
 
 `workload`가 선택한 사례이고 `target`이 `php`인지 확인한다. `requests`와 `successes`가 같고 `errors`가 빈 객체여야 모든 요청이 통과한 것이다. 두 번째 줄에는 같은 입력을 새 구현에 보낸 결과가 있다.
 
-Koel에서는 `Range: bytes=1000-1999`를 보내고 `206`, 표시한 바이트 범위, 1,000바이트 부분 본문을 검사한다. PHP 원본은 서명 URL로 음원과 사용자를 확인하며 Rust 예제는 고정한 파일을 전송한다. BookStack에서는 같은 합성 문서의 슬러그를 편집 계정으로 요청한다. 두 쪽에서 `200`, HTML, 테스트 문구를 확인한다. Go 응답에는 원본의 페이지 ID 확인도 포함한다. BookStack PHP는 MariaDB를 쓰며 전체 Blade 화면을 만든다. Go 예제는 원본에서 발췌해 메모리에 읽어 둔 데이터와 작은 HTML 화면을 쓴다.
+Koel에서는 `Range: bytes=1000-1999`를 보내고 `206`, 표시한 바이트 범위, 1,000바이트 부분 본문을 검사한다. PHP 원본은 서명 URL로 음원과 사용자를 확인하며 Rust 예제는 고정한 파일을 전송한다. [Rust 이미지](../koel-rust/Dockerfile)는 `cargo build --locked`로 만든 개발 프로필 실행 파일을 사용한다. BookStack에서는 같은 합성 문서의 슬러그를 편집 계정으로 요청한다. 두 쪽에서 `200`, HTML, 테스트 문구를 확인한다. Go 응답에는 원본의 페이지 ID 확인도 포함한다. BookStack PHP는 MariaDB를 쓰며 전체 Blade 화면을 만든다. Go 예제는 원본에서 발췌해 메모리에 읽어 둔 데이터와 작은 HTML 화면을 쓴다.
 
 - `successes`와 `errors`는 예상 상태와 본문을 충족한 수, 실패 유형별 수를 기록한다.
 - `goodput_per_s`는 회차의 전체 경과 시간당 성공 요청 수다.

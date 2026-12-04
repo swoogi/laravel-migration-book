@@ -2,6 +2,8 @@
 
 BookStack PHP 원본은 BookStack 문서가 안내하는 LinuxServer.io 이미지로 실행한다. MariaDB에는 합성 문서 두 건을 저장한다. 소스는 [BookStack v26.09.3](https://github.com/BookStackApp/BookStack/releases/tag/v26.09.3), 초기 설정과 이미지 옵션은 [LinuxServer.io BookStack 문서](https://docs.linuxserver.io/images/docker-bookstack/)를 기준으로 한다. PHP의 기본 포트는 `18101`, Go의 기본 포트는 `18102`이며 둘 다 루프백에 바인딩한다.
 
+기본 포트를 다른 서비스가 사용 중이면 실습을 시작하기 전에 두 터미널 모두에서 `export BOOKSTACK_PHP_PORT=38101 BOOKSTACK_GO_PORT=38102`처럼 빈 포트를 지정한다. Compose와 Python·브라우저 검사가 같은 값을 사용한다. 본문의 브라우저 주소에서도 포트 번호를 바꾼다.
+
 ## PHP 원본 실행과 예제 데이터 준비
 
 저장소 루트에서 예제 디렉터리로 이동한다. `.env`가 없다면 실습용 앱 키를 생성한다. Docker가 시작된 터미널에서 실행하며, Windows에서는 WSL2 Ubuntu 터미널을 사용한다.
@@ -64,9 +66,19 @@ BOOKSTACK_FIXTURE="$fixture" docker compose up --build --force-recreate -d --wai
 python3 verify_access.py --fixture "$fixture"
 ```
 
+## 제한 문서 열람 권한의 회수와 복원
+
+원본과 Go의 역할별 조회를 비교한 뒤 원본 디렉터리에서 실행한다. 두 문서의 PHP 조회 상태와, 방금 Go에 넘긴 파일의 허용 역할을 대조한다.
+
+```bash
+python3 lab.py rehearse-revocation
+```
+
+제한 문서는 같은 editor 토큰으로 `200 → 404 → 200`, 공통 문서는 세 번 모두 `200`이다. 저장된 Go 입력에는 `['editor']`가 남는다. 마지막 `restored`를 확인한 뒤 다음 실습으로 넘어간다. 실행 중 전원이 꺼지는 등 복원이 중단되면 `python3 lab.py restore-lab-grant`를 실행하고 `python3 lab.py observe`로 처음 상태를 확인한다.
+
 ## 선택 실습 · 두 브라우저 화면 비교
 
-두 실습을 기본 포트로 실행하고 `examples/bookstack-reference`에서 테스트한다. Node.js 20 이상과 설치된 Google Chrome을 사용한다. WSL2에서는 Ubuntu 터미널에서 Node.js와 Linux용 Google Chrome을 실행할 수 있어야 한다. 역할별로 PHP와 Go에 로그인해 목차, 검색, 직접 열기를 비교하고, PHP에서 원본 주소와 수정 이력·첨부파일을 추가 확인한다. [Playwright의 Chrome 실행 안내](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge)
+두 서비스를 실행한 뒤 `examples/bookstack-reference`에서 테스트한다. Node.js 20 이상과 설치된 Google Chrome을 사용한다. WSL2에서는 Ubuntu 터미널에서 Node.js와 Linux용 Google Chrome을 실행할 수 있어야 한다. 역할별로 PHP와 Go에 로그인해 목차, 검색, 직접 열기를 비교하고, PHP에서 원본 주소와 수정 이력·첨부파일을 추가 확인한다. [Playwright의 Chrome 실행 안내](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge)
 
 ```bash
 npm install --no-save --no-package-lock playwright-core@1.65.2

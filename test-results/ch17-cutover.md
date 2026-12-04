@@ -26,7 +26,7 @@ docker compose -p laravel-migration-ch17-verify down --volumes
 | 기록을 대조한 복귀 | 원장을 대조하고 PHP 구획에 누락된 기록을 반영했다. 전환 뒤 PHP에서 같은 ID와 본문을 조회하고 쓰기를 다시 열었다. |
 | 정리 | 검증 프로젝트의 컨테이너, 네트워크, 실습 상태 볼륨이 제거됐다. |
 
-이 검증은 합성 기록의 두 논리 구획을 한 SQLite 파일에서 구현한 실습이다. 운영 DB 복제, PHP·Go 자체의 쓰기 호환성, 여러 게이트웨이 사이의 원자적 전환, 장시간 실행되는 요청의 종료 조건은 별도 검증 대상이다. Windows WSL2와 `linux/amd64` 실행은 추가 검증 항목이다.
+이 검증은 합성 기록의 두 논리 구획을 한 SQLite 파일에서 구현한 실습이다. 운영 DB 복제, PHP·Go 자체의 쓰기 호환성, 여러 게이트웨이 사이의 원자적 전환, 장시간 실행되는 요청의 종료 조건은 별도 검증 대상이다.
 
 4차 검토본의 배포 예제를 macOS Colima의 새 프로젝트에서 재실행했다. 쓰기 정지 중 전환과 즉시 복귀, 재시작 뒤 기록 유지, 원장이 다를 때 복귀 거절, 기록 대조 후 PHP 복귀와 쓰기 재개를 다시 확인했다.
 
@@ -37,3 +37,7 @@ docker compose -p laravel-migration-ch17-verify down --volumes
 이어서 두 구획 모두에 `note-001`이 있는 상태에서 쓰기를 정지하고 Go를 활성화했다. `reconcile php` 결과가 `ledgers_match=true`인 것을 확인한 뒤 이 프로젝트의 `source-php`를 중지했다. PHP의 `/up` 점검이 실패해 `switch php`, `resume php`는 모두 코드 `2`로 끝났다. 상태는 `active=go`, `writes=frozen`이었다. 메모 쓰기는 HTTP `503`과 `writes_frozen`을 반환했다.
 
 PHP를 다시 시작해 상태 점검이 통과한 뒤 전환했다. 상태는 `php / frozen`, 원장은 일치했고 두 조회 모두 HTTP `200`과 `X-Lab-Backend: php`를 반환했다. 주문은 `42 / paid`, 메모는 `note-001 / Delivery time confirmed`였다. 그 뒤 실행한 `resume php`에서 `writes=open`을 확인했다.
+
+## Windows WSL2
+
+빈 상태 볼륨으로 게이트웨이와 두 원본 서비스를 실행하고 `python3 verify.py --project wsl-mig-ch17`의 종료 코드 `0`을 확인했다. 쓰기 정지 시 `503`, PHP에서 Go로 전환한 뒤 즉시 PHP로 복귀, Go에서 메모를 쓴 뒤 게이트웨이 재시작 시 기록 유지, 원장이 다른 상태에서의 복귀와 쓰기 재개 차단을 검증했다. 원장 대조 뒤 PHP에서 동일한 메모를 읽고 쓰기를 재개했다. Windows의 `curl.exe`에서도 기본 포트 `18217`의 주문 `42` 응답이 `200`과 `X-Lab-Backend: php`를 반환했다.

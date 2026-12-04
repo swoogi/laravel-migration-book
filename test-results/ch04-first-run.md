@@ -1,6 +1,6 @@
 # 4장 첫 실행 검증
 
-2026-12-03에 macOS Apple Silicon의 Colima에서 두 컨테이너를 빌드하고 요청을 비교했다. Docker 클라이언트는 29.2.1, Colima 안의 Linux `aarch64` 엔진은 28.4.0, Compose는 5.0.2였다. WSL2와 Linux `amd64`에서의 빌드·기동은 별도로 확인한다.
+2026-12-03에 macOS Apple Silicon의 Colima에서 두 컨테이너를 빌드하고 요청을 비교했다. Docker 클라이언트는 29.2.1, Colima 안의 Linux `aarch64` 엔진은 28.4.0, Compose는 5.0.2였다.
 
 ## 격리한 실습 실행
 
@@ -51,3 +51,7 @@ docker compose -p laravel-migration-ch04-verification ps -aq
 `down` 뒤 검증 컨테이너와 네트워크가 제거됐고 두 공개 포트에 연결할 수 없었다.
 
 4차 검토본의 배포 예제로 macOS Colima에서 5장의 비교기를 다시 실행했다. PHP와 Go 모두 주문 42에 `200`, 주문 999에 `404`를 반환했고 네 건의 미디어 타입과 JSON 필드 검사를 통과했다.
+
+## Windows WSL2
+
+Ubuntu 26.04.1 LTS의 `linux/amd64` Docker Engine에서 고정 이미지로 PHP와 Go를 빌드하고 기본 포트 `18081`과 `18082`에 기동했다. 5장의 `compare.py`에서 두 구현 모두 주문 `42`는 `200`, 주문 `999`는 `404`였고 JSON 검사 네 건을 통과했다. Windows의 `curl.exe`로 두 포트의 주문 `42`를 조회했을 때도 각각 `200`이었다.

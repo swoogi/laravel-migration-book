@@ -124,6 +124,49 @@ def source_contract(base, ids):
     return observed
 
 
+def rehearse_revocation(base, restore_only):
+    ids = json.loads((RESULTS / "source.json").read_text())
+    page_id = ids["restricted_id"]
+    document = call(base, "admin", f"/api/pages/{page_id}")
+    require(document["slug"] == "restricted-runbook" and document["book_id"] == ids["book_id"],
+            "Use the restricted page of the seeded lab book")
+    path = f"/api/content-permissions/page/{page_id}"
+    policy = call(base, "admin", path)
+    rules = policy["role_permissions"]
+    deny = dict.fromkeys(("view", "create", "update", "delete"), False)
+    require(len(rules) == 1 and rules[0]["role"]["display_name"] == "Lab editor"
+            and all(rules[0][action] is False for action in ("create", "update", "delete"))
+            and policy["fallback_permissions"] == {"inheriting": False, **deny},
+            "Page permissions differ from the seeded lab policy")
+
+    def set_view(allowed):
+        rule = {**deny, "role_id": rules[0]["role_id"], "view": allowed}
+        write(base, path, {"role_permissions": [rule]}, method="PUT")
+
+    def observe(label, status):
+        call(base, "editor", f"/api/pages/{page_id}", expected=status)
+        call(base, "editor", f"/api/pages/{ids['common_id']}")
+        print(f"{label}: PHP editor restricted HTTP {status}, common HTTP 200")
+
+    if restore_only:
+        set_view(True)
+        observe("restored", 200)
+        return
+    data = json.loads((RESULTS / "pages.json").read_text())
+    page = next((p for p in data["pages"] if p["id"] == page_id), None)
+    require(page and page["slug"] == document["slug"] and page["read_roles"] == ["editor"],
+            "Export the baseline pages.json before this exercise")
+    require(rules[0]["view"] is True, "Restore the lab grant before starting")
+    observe("before", 200)
+    try:
+        set_view(False)
+        observe("revoked", 404)
+        print(f"saved Go input: page {page_id}, read_roles {page['read_roles']}")
+    finally:
+        set_view(True)
+        observe("restored", 200)
+
+
 def project(base, snapshot_path, output_path):
     ids = json.loads((RESULTS / "source.json").read_text(encoding="utf-8"))
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
@@ -159,11 +202,12 @@ def project(base, snapshot_path, output_path):
 
 def main():
     parser = argparse.ArgumentParser(description="Seed and project the local BookStack migration fixture.")
-    parser.add_argument("action", choices=["seed", "observe", "project"])
+    parser.add_argument("action", choices=["seed", "observe", "project", "rehearse-revocation", "restore-lab-grant"])
     parser.add_argument("--snapshot", type=Path, default=RESULTS / "snapshot.json")
     parser.add_argument("--output", type=Path, default=RESULTS / "pages.json")
     args = parser.parse_args()
-    base = os.getenv("BOOKSTACK_SOURCE_URL", "http://127.0.0.1:18101").rstrip("/")
+    port = os.getenv("BOOKSTACK_PHP_PORT") or "18101"
+    base = os.getenv("BOOKSTACK_SOURCE_URL", f"http://127.0.0.1:{port}").rstrip("/")
     origin = urlsplit(base)
     require(origin.scheme == "http" and origin.hostname == "127.0.0.1" and not origin.path,
             "Use a local 127.0.0.1 BookStack fixture URL")
@@ -171,8 +215,10 @@ def main():
         seed(base)
     elif args.action == "observe":
         source_contract(base, json.loads((RESULTS / "source.json").read_text(encoding="utf-8")))
-    else:
+    elif args.action == "project":
         project(base, args.snapshot, args.output)
+    else:
+        rehearse_revocation(base, args.action == "restore-lab-grant")
 
 
 if __name__ == "__main__":

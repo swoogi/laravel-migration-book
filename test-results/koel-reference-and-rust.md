@@ -1,6 +1,6 @@
 # Koel 원본과 Laravel Rust 재생 검증
 
-2026-12-03에 macOS Apple Silicon에서 실행했다. 컨테이너 환경은 Colima Linux `aarch64`, Docker Engine 28.4.0, Docker Compose 5.0.2였다. 브라우저는 Chrome 158.0.8127.91, 자동화는 Playwright Core 1.65.2였다. WSL2와 Linux `amd64` 기동은 추가 검증 대상이다.
+2026-12-03에 macOS Apple Silicon에서 실행했다. 컨테이너 환경은 Colima Linux `aarch64`, Docker Engine 28.4.0, Docker Compose 5.0.2였다. 브라우저는 Chrome 158.0.8127.91, 자동화는 Playwright Core 1.65.2였다.
 
 | 항목 | 검증한 버전과 값 |
 | --- | --- |
@@ -65,3 +65,9 @@ Rust가 `bytes=0-`에 `206`을 반환했고 서명 없는 요청은 PHP `401`에
 두 포트 조합에서 스냅숏의 곡과 위치 1을 확인했다. 변경 포트에서 Node.js 25.6.0과 Chrome 158로 `node browser-check.mjs`를 실행하자 5.5초 탐색 후 PHP 전송은 5.703초, Rust 전송은 5.704초까지 재생됐다. Rust의 `bytes=0-` 응답은 206이었고 서명 없는 요청은 PHP 401에서 멈췄다.
 
 각 실행 뒤 PHP 디렉터리에서 `docker compose down -v`, Rust 디렉터리에서 `docker compose down`을 실행했다. `docker volume inspect`로 PHP가 사용한 익명 볼륨 두 개가 제거됐음을 확인했다. 호스트에 남은 두 SQLite 복사본에서는 각각 `tone`을 읽을 수 있었다.
+
+## Windows WSL2
+
+원본에서 8초 WAV 한 곡을 스캔하고 재생목록을 만들었다. SQLite 복사본에서 재생목록과 곡 ID, 위치 `1`이 API 응답과 일치했다. `check.py --snapshot .results/source.sqlite`에서 전체 및 부분 본문, 빈 `HEAD` 응답, 파일 끝의 세 범위를 확인했다. `bytes=256044-`에 PHP는 `200`과 전체 256,044바이트를, Rust는 `416`과 `Content-Range: bytes */256044`를 반환했다. Rust 전용 검사 여섯 건도 통과했다.
+
+Ubuntu의 Linux용 Chrome 158.0.8127.107과 Playwright Core 1.65.2에서 기존 Vue로 두 전송 경로를 확인했다. 5.500초로 탐색한 뒤 PHP는 5.708초, Rust에 연결한 쪽은 5.705초까지 재생이 진행됐다. Rust는 브라우저의 Range 요청에 `206`을 반환했고, 서명이 빠진 요청은 PHP에서 `401`로 끝났다.

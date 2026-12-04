@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
-const php = 'http://127.0.0.1:18101'
-const go = 'http://127.0.0.1:18102'
+const php = `http://127.0.0.1:${process.env.BOOKSTACK_PHP_PORT || '18101'}`
+const go = `http://127.0.0.1:${process.env.BOOKSTACK_GO_PORT || '18102'}`
 const fixture = JSON.parse(await readFile(new URL('.results/pages.json', import.meta.url), 'utf8'))
 const source = JSON.parse(await readFile(new URL('.results/source.json', import.meta.url), 'utf8'))
 const accounts = {

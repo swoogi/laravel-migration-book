@@ -10,7 +10,7 @@ Laravel Rust 0.1.3의 파일 응답에서 `GET`, `HEAD`, 단일 바이트 범위
 cd examples/koel-rust
 docker compose up -d --build
 audio="http://127.0.0.1:${KOEL_RUST_PORT:-18090}/play"
-curl --retry 5 --retry-connrefused -fsSI "$audio"
+curl --retry 5 --retry-all-errors -fsSI "$audio"
 python3 -B verify_stream.py "$audio"
 ```
 
@@ -35,7 +35,7 @@ done
 
 ```bash
 KOEL_RUST_PORT=28091 docker compose -p koel-agent-lab up --build -d
-curl --retry 10 --retry-connrefused -fsSI http://127.0.0.1:28091/play
+curl --retry 10 --retry-all-errors -fsSI http://127.0.0.1:28091/play
 python3 -B verify_stream.py http://127.0.0.1:28091/play
 ```
 
