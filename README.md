@@ -1,10 +1,10 @@
 # Laravel PHP에서 Go와 Rust로 · From Laravel PHP to Go and Rust
 
-[Koel의 음원 파일을 전송하는 Rust 코드](examples/koel-rust/src/main.rs) · [BookStack의 문서 목록·검색·직접 조회를 처리하는 Go 코드](examples/bookstack-go/main.go)
+[Koel의 음원 전송 / Rust file delivery](examples/koel-rust/src/main.rs) · [BookStack의 문서 목록·검색·직접 조회 / Go document reads](examples/bookstack-go/main.go)
 
-한국어판과 영어판이 함께 사용하는 실습 판본은 `v1.0.0`이다. GitHub 릴리스의 **Assets**에서 `laravel-migration-examples.zip`을 받는다. 아래 명령으로 압축을 풀고 `VERSION.txt`의 값이 책과 같은지 확인한다. [판본별 다운로드](https://github.com/swoogi/laravel-migration-book/releases/tag/v1.0.0)
+한국어판과 영어판이 함께 사용하는 실습 판본은 `v1.0.1`이다. 이 판본의 GitHub 릴리스 **Assets**에서 `laravel-migration-examples.zip`을 받는다. 아래 명령으로 압축을 풀고 `VERSION.txt`의 값이 책과 같은지 확인한다. [v1.0.1 다운로드](https://github.com/swoogi/laravel-migration-book/releases/tag/v1.0.1)
 
-Both editions use the same labs. Download `laravel-migration-examples.zip` from the [v1.0.0 release](https://github.com/swoogi/laravel-migration-book/releases/tag/v1.0.0). On macOS with Colima, extract it under your home directory. On Windows, use your WSL2 Ubuntu home and terminal. Run the commands below in the directory containing the ZIP. Check that `VERSION.txt` reads `v1.0.0`.
+Both editions use the same labs. Download `laravel-migration-examples.zip` from the [v1.0.1 release](https://github.com/swoogi/laravel-migration-book/releases/tag/v1.0.1). On macOS with Colima, extract it under your home directory. On Windows, use your WSL2 Ubuntu home and terminal. Run the commands below in the directory containing the ZIP. Check that `VERSION.txt` reads `v1.0.1`.
 
 macOS에서는 Colima에 연결된 터미널에서 사용자 홈 아래에 예제를 푼다. Windows에서는 ZIP을 WSL2 Ubuntu의 홈 아래로 옮긴 뒤 Ubuntu 터미널에서 푼다. 아래 명령은 ZIP이 있는 디렉터리에서 실행한다.
 
@@ -20,16 +20,18 @@ docker compose version
 
 | 실습 · Lab | 시작할 파일 · Start here |
 | --- | --- |
-| 4~5장 주문 API 실행과 비교 / Order lookup | [주문 조회 시작하기](examples/ch04-first-run/README.md) |
-| 6장 Koel 파일 응답 수정 / Repair a media type regression | [Rust 실습과 미디어 타입 패치](examples/koel-rust/README.md) |
-| 8~11장 Koel 원본·Rust 비교 / Koel playback | [PHP 원본 실행과 같은 WAV의 끝 경계 비교](examples/koel-reference/README.md) · [Rust 전송 실습](examples/koel-rust/README.md) |
-| 12~15장 BookStack 원본·Go 비교 / BookStack reads | [PHP 계정별 관찰과 복원 데이터 준비](examples/bookstack-reference/README.md) · [Go에서 제한 문서 열기](examples/bookstack-go/README.md) |
-| 16장 성능 측정 / Benchmark | [벤치마크 실행](examples/ch16-benchmark/README.md) |
-| 17장 서비스 전환과 복귀 / Cutover and rollback | [전환 실습 실행](examples/ch17-cutover/README.md) |
+| 4~5장 주문 API 실행과 비교 / Order lookup | [주문 조회 시작하기 / Run the order lookup](examples/ch04-first-run/README.md) |
+| 6장 Koel 파일 응답 수정 / Repair a media type regression | [Rust 실습과 미디어 타입 패치 / Apply the media type patch](examples/koel-rust/README.md) |
+| 8~11장 Koel 원본·Rust 비교 / Koel playback | [PHP 원본과 WAV 끝 경계 비교 / Compare end-of-file ranges with PHP](examples/koel-reference/README.md) · [Rust 전송 실습 / Serve the WAV with Rust](examples/koel-rust/README.md) |
+| 12~15장 BookStack 원본·Go 비교 / BookStack reads | [계정별 조회와 복원 / Prepare PHP and restore data](examples/bookstack-reference/README.md) · [Go에서 제한 문서 열기 / Open the restricted page in Go](examples/bookstack-go/README.md) |
+| 16장 성능 측정 / Benchmark | [벤치마크 실행 / Run the benchmarks](examples/ch16-benchmark/README.md) |
+| 17장 서비스 전환과 복귀 / Cutover and rollback | [전환·복귀 실습 / Run the rehearsal and repeat the check](examples/ch17-cutover/README.md) |
 
 `test-results/`에는 환경과 관측 결과가 있다. 외부 프로젝트의 원본과 의존성은 예제에 지정된 버전으로 빌드할 때 내려받는다. 프레임워크와 원본의 라이선스는 각 프로젝트 및 책의 부록 E에서 확인한다.
 
-From the extracted directory, start the first lab with the commands below. Run the comparison while both services are healthy. It checks orders 42 and 999 against PHP and Go. Use the corresponding book chapter for each later lab. The files under `test-results/` record the runs in Korean.
+기본 포트가 사용 중이면 아래 명령을 실행하기 전에 `export SOURCE_PORT=28081 TARGET_PORT=28082`처럼 두 개의 빈 포트를 지정한다. 같은 터미널에서 실행하면 비교기도 그 값을 사용한다.
+
+From the extracted directory, start the first lab with the commands below. If the default ports are busy, export two free ports in this terminal first, for example with `export SOURCE_PORT=28081 TARGET_PORT=28082`. Run the comparison while both services are healthy. It checks orders 42 and 999 against PHP and Go. Use the corresponding book chapter for each later lab. The files under `test-results/` record the runs in Korean.
 
 ```bash
 cd examples/ch04-first-run

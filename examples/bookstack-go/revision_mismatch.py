@@ -23,5 +23,5 @@ with TemporaryDirectory() as folder:
         command.extend(["--url", args.url])
     result = subprocess.run(command)
 
-print("검사 종료 코드", result.returncode)
+print("Verifier exit code:", result.returncode)
 sys.exit(result.returncode)

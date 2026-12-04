@@ -66,3 +66,25 @@ dc resume php
 새 상태 볼륨으로 시작했다면 수동 전환 대신 `python3 verify.py`로 같은 과정과 게이트웨이 재시작을 검증할 수 있다. Compose 프로젝트 이름을 직접 지정하여 실행했다면 검사기에도 `--project`로 전달한다. `CH17_PORT`를 바꿨다면 `--url`에도 같은 포트를 사용한다. 검증기는 실습 후 PHP를 활성 서비스로 두고 두 원장에 기록이 남은 상태로 끝난다.
 
 `docker compose down`으로 컨테이너와 네트워크를 정리한다. 다시 시작하면 명명된 볼륨에 남은 활성 서비스와 기록을 읽는다. 빈 상태부터 실습할 때만 `docker compose down --volumes`를 사용한다. 마지막 명령은 이 프로젝트의 활성 서비스 설정과 기록을 삭제한다. [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
+
+## Repeat the automated check in a fresh project
+
+After the manual run, execute `docker compose down` in `examples/ch17-cutover`. The manual ledger stays in its named volume. Open another terminal in the same directory. Set `CH17_PORT` to a free port. The fresh project gets an empty ledger, and the checker uses the same project and port for its restart and HTTP checks.
+
+수동 실습 기록을 보존하고 자동 검사를 반복하려면 다른 터미널의 같은 예제 디렉터리에서 새 프로젝트를 시작한다.
+
+```bash
+project="ch17-check-$(date +%s)"
+export CH17_PORT=38217
+docker compose -p "$project" up --build -d --wait &&
+python3 verify.py --project "$project" --url "http://127.0.0.1:$CH17_PORT"
+```
+
+Expect `Reconciliation retained the note on PHP; route and writes were restored`. To discard only this automated run, remove its project and volume in the same terminal.
+
+```bash
+docker compose -p "$project" down --volumes
+unset CH17_PORT
+```
+
+To check the manual record, return to the first terminal and run `docker compose up -d --wait`. Run `docker compose exec -T gateway python /app/gateway.py status`. Both `note_ids` lists still contain `note-001`, PHP is active, and writes are open. Run `docker compose down` to stop and retain that ledger.

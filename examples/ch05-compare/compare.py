@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 from http.client import HTTPException
 from urllib.error import HTTPError
@@ -52,8 +53,10 @@ def check_case(opener, label, base_url, path, expected_status, expected_body):
 
 def main():
     parser = argparse.ArgumentParser(description="Compare the order API contract.")
-    parser.add_argument("--source", default="http://127.0.0.1:18081")
-    parser.add_argument("--target", default="http://127.0.0.1:18082")
+    source_port = os.environ.get("SOURCE_PORT") or "18081"
+    target_port = os.environ.get("TARGET_PORT") or "18082"
+    parser.add_argument("--source", default=f"http://127.0.0.1:{source_port}")
+    parser.add_argument("--target", default=f"http://127.0.0.1:{target_port}")
     args = parser.parse_args()
     opener = build_opener(KeepRedirectResponse())
 

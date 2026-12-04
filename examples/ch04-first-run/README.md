@@ -9,7 +9,7 @@
 
 ## 실행하고 응답 비교하기
 
-저장소 루트에서 실습 폴더로 이동한다. Docker Engine에 연결된 상태에서 `docker compose up`을 실행하면 두 이미지를 빌드하고 `/up`이 응답할 때까지 기다린다. 처음 빌드할 때는 이미지 레지스트리와 PHP·Go 의존성 배포처에 연결해야 한다. [Docker Compose up](https://docs.docker.com/reference/cli/docker/compose/up/)
+저장소 루트에서 실습 폴더로 이동한다. 기본 포트가 사용 중이면 시작 전에 두 개의 빈 포트를 고른다. 예를 들어 28081번과 28082번이 비어 있다면 같은 터미널에서 `export SOURCE_PORT=28081 TARGET_PORT=28082`를 실행한다. Docker Engine에 연결된 상태에서 `docker compose up`을 실행하면 두 이미지를 빌드하고 `/up`이 응답할 때까지 기다린다. 처음 빌드할 때는 이미지 레지스트리와 PHP·Go 의존성 배포처에 연결해야 한다. [Docker Compose up](https://docs.docker.com/reference/cli/docker/compose/up/)
 
 ```bash
 cd examples/ch04-first-run
@@ -20,10 +20,10 @@ docker compose ps
 이제 정상 주문과 없는 주문을 각각 요청한다. `curl -i`는 응답 상태와 헤더를 본문과 함께 표시한다.
 
 ```bash
-curl -i http://127.0.0.1:18081/api/orders/42
-curl -i http://127.0.0.1:18082/api/orders/42
-curl -i http://127.0.0.1:18081/api/orders/999
-curl -i http://127.0.0.1:18082/api/orders/999
+curl -i "http://127.0.0.1:${SOURCE_PORT:-18081}/api/orders/42"
+curl -i "http://127.0.0.1:${TARGET_PORT:-18082}/api/orders/42"
+curl -i "http://127.0.0.1:${SOURCE_PORT:-18081}/api/orders/999"
+curl -i "http://127.0.0.1:${TARGET_PORT:-18082}/api/orders/999"
 ```
 
 두 구현 모두 다음 상태와 JSON을 반환한다. `Content-Type`의 미디어 타입은 `application/json`이다.
@@ -37,10 +37,11 @@ curl -i http://127.0.0.1:18082/api/orders/999
 
 ## 연결 문제 확인과 정리
 
-`docker compose ps`에서 서비스 상태를 확인하고, 기동에 실패하면 `docker compose logs source-php target-go`로 원인을 조회한다. 기본 포트가 사용 중이면 `SOURCE_PORT`와 `TARGET_PORT`에 빈 포트를 지정한 뒤, `curl`에서도 해당 번호를 사용한다.
+`docker compose ps`에서 서비스 상태를 확인하고, 기동에 실패하면 `docker compose logs source-php target-go`로 원인을 조회한다. 5장의 비교기는 같은 터미널에 설정한 포트를 읽는다. 예제 루트에서 실행해 네 줄의 `PASS`를 확인한다.
 
 ```bash
-SOURCE_PORT=28081 TARGET_PORT=28082 docker compose up --build --wait
+cd ../..
+python3 examples/ch05-compare/compare.py
 ```
 
-실습을 마치면 같은 디렉터리에서 `docker compose down`을 실행한다. Compose가 이 프로젝트의 컨테이너와 네트워크를 정리한다. 같은 예제를 다시 실행할 때는 기존 빌드 캐시를 재사용할 수 있다. [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
+실습을 마치면 `examples/ch04-first-run`에서 `docker compose down`을 실행한다. Compose가 이 프로젝트의 컨테이너와 네트워크를 정리한다. 같은 예제를 다시 실행할 때는 기존 빌드 캐시를 재사용할 수 있다. [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
