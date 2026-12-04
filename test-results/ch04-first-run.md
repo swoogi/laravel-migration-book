@@ -55,3 +55,15 @@ docker compose -p laravel-migration-ch04-verification ps -aq
 ## Windows WSL2
 
 Ubuntu 26.04.1 LTS의 `linux/amd64` Docker Engine에서 고정 이미지로 PHP와 Go를 빌드하고 기본 포트 `18081`과 `18082`에 기동했다. 5장의 `compare.py`에서 두 구현 모두 주문 `42`는 `200`, 주문 `999`는 `404`였고 JSON 검사 네 건을 통과했다. Windows의 `curl.exe`로 두 포트의 주문 `42`를 조회했을 때도 각각 `200`이었다.
+
+### 5장 주문 비교 · KO-1.0.0
+
+2026-12-04에 `ee75036`의 출간용 PDF에 첨부된 `KO-1.0.0` ZIP을 WSL2 Ubuntu 홈에 풀고 실행했다. 기본 포트 `18081`·`18082`에서 `compare.py`의 네 건이 통과했다. 대체 포트 `28081`·`28082`에서도 `--source`와 `--target`을 지정해 같은 결과를 확인했다.
+
+| 입력 | PHP | Go |
+| --- | --- | --- |
+| `/api/orders/42` | `200`, `{"id":42,"status":"paid"}` | `200`, 같은 JSON |
+| `/api/orders/999` | `404`, `{"error":"order_not_found"}` | `404`, 같은 JSON |
+| `/api/orders/042` | `404`, `{"error":"order_not_found"}` | `404`, 같은 JSON |
+
+`--target http://127.0.0.1:18082/missing`으로 바꾸자 PHP 두 건은 통과했고 Go 두 건은 실패했다. 42번은 기대한 `200` 대신 `404`였고, 999번은 HTTP 상태가 같았으나 본문이 `{"message":"Not Found"}`였다. 검사기는 코드 `1`로 종료했다. 원래 주소로 돌아가고 비교기 사본에 `042`를 추가한 실행에서는 여섯 건이 통과했다.
